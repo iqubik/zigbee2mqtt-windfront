@@ -1,0 +1,1 @@
+import{r}from"./iframe-DKd-kZSu.js";import"./App.stories-DGDow8V4.js";function u(t){const[e,a]=r.useState(""),[s,o]=r.useState("");return r.useEffect(()=>{o(e.trim().toLowerCase())},[e,t]),[e,s,a]}export{u};

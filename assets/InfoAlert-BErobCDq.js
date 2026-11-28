@@ -1,1 +1,0 @@
-import{j as o}from"./index-DV53tTXq.js";import{i as s,T as t,F as r,n}from"./App.stories-BJvBCMbs.js";function a({children:e}){return s.get(t,!1)?null:o.jsxs("div",{className:"alert alert-info alert-soft mb-2",role:"alert",children:[o.jsx(r,{icon:n,size:"2xl"}),e]})}a.__docgenInfo={description:"",methods:[],displayName:"InfoAlert"};export{a as I};
