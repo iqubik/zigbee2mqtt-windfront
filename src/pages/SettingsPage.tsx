@@ -1,13 +1,12 @@
-import { faBug, faCode, faCogs, faHeartPulse, faInfo, faToolbox } from "@fortawesome/free-solid-svg-icons";
+import { faCode, faCogs, faHeartPulse, faInfo, faTerminal, faToolbox } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { lazy, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, type NavLinkRenderProps, useNavigate, useParams } from "react-router";
-import SourceDot from "../components/SourceDot.js";
+import { NavLink, useNavigate, useParams } from "react-router";
+import SourceNavigation from "../components/SourceNavigation.js";
 import type { TabName as DeviceConsoleTabName } from "../components/settings-page/tabs/DevConsole.js";
 import type { TabName as SettingsTabName } from "../components/settings-page/tabs/Settings.js";
 import { NavBarContent } from "../layout/NavBarContext.js";
-import { API_URLS, MULTI_INSTANCE } from "../store.js";
 import { getValidSourceIdx } from "../utils.js";
 
 type TabName = "about" | "health" | "settings" | "tools" | "bridge" | "dev-console";
@@ -42,10 +41,8 @@ function renderTab(sourceIdx: number, tab: TabName, subTab: string | undefined) 
     }
 }
 
-const isNavActive = ({ isActive }: NavLinkRenderProps) => (isActive ? "menu-active" : undefined);
-
 export default function SettingsPage() {
-    const { t } = useTranslation("settings");
+    const { t } = useTranslation(["settings", "contribute"]);
     const navigate = useNavigate();
     const { sourceIdx, tab, subTab } = useParams<UrlParams>();
     const [numSourceIdx, validSourceIdx] = getValidSourceIdx(sourceIdx);
@@ -68,49 +65,46 @@ export default function SettingsPage() {
         () => [
             { to: `/settings/${sourceIdx}/about`, icon: faInfo, title: t(($) => $.about) },
             { to: `/settings/${sourceIdx}/health`, icon: faHeartPulse, title: t(($) => $.health) },
-            { to: `/settings/${sourceIdx}/settings`, icon: faCogs, title: t(($) => $.settings) },
+            { to: `/settings/${sourceIdx}/settings`, icon: faCogs, title: t(($) => $.settings, { ns: "settings" }) },
             { to: `/settings/${sourceIdx}/tools`, icon: faToolbox, title: t(($) => $.tools) },
             { to: `/settings/${sourceIdx}/bridge`, icon: faCode, title: t(($) => $.bridge) },
-            { to: `/settings/${sourceIdx}/dev-console`, icon: faBug, title: t(($) => $.dev_console) },
+            {
+                to: `/settings/${sourceIdx}/dev-console`,
+                icon: faTerminal,
+                title: t(($) => $.development, { ns: "contribute" }),
+            },
         ],
         [sourceIdx, t],
     );
 
     const tabs = (
-        <div className="menu menu-horizontal flex-1">
+        <nav
+            className="grid min-w-0 grid-cols-3 divide-x divide-base-content/10 rounded-t-field border-b border-base-content/10 bg-base-200/50 @2xl:grid-cols-6"
+            aria-label={t(($) => $.settings, { ns: "settings" })}
+        >
             {links.map((link) => (
-                <li key={link.to} className="tooltip tooltip-bottom" data-tip={link.title}>
-                    <NavLink to={link.to} className={isNavActive}>
-                        <FontAwesomeIcon icon={link.icon} size="lg" />
-                        <span className="hidden lg:inline">{link.title}</span>
-                    </NavLink>
-                </li>
+                <NavLink
+                    key={link.to}
+                    to={link.to}
+                    className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 border-b-2 border-transparent px-1.5 py-2 text-center text-xs font-medium text-base-content/80 hover:bg-base-content/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-b-primary aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+                >
+                    <FontAwesomeIcon icon={link.icon} className="shrink-0" />
+                    <span className="wrap-anywhere">{link.title}</span>
+                </NavLink>
             ))}
-        </div>
+        </nav>
     );
 
     return (
         <>
             <NavBarContent>
-                {MULTI_INSTANCE ? (
-                    <div className="flex-1 flex flex-col">
-                        <div className="menu menu-horizontal flex-1 pb-0">
-                            {API_URLS.map((v, idx) => (
-                                <li key={v}>
-                                    <NavLink to={`/settings/${idx}/${tab || "about"}${subTab ? `/${subTab}` : ""}`} className={isNavActive}>
-                                        <SourceDot idx={idx} alwaysShowName />
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </div>
-                        {tabs}
-                    </div>
-                ) : (
-                    tabs
-                )}
+                <SourceNavigation to={(idx) => `/settings/${idx}/${tab || "about"}${subTab ? `/${subTab}` : ""}`} />
             </NavBarContent>
 
-            {tab && renderTab(numSourceIdx, tab, subTab)}
+            <div className="@container mb-3 min-w-0 rounded-field border border-base-content/10">
+                {tabs}
+                <div className="min-w-0 p-2 sm:p-3">{tab && renderTab(numSourceIdx, tab, subTab)}</div>
+            </div>
         </>
     );
 }

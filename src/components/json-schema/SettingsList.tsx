@@ -1,5 +1,5 @@
 import type { JSONSchema7 } from "json-schema";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ArrayField from "../form-fields/ArrayField.js";
 import CheckboxesField from "../form-fields/CheckboxesField.js";
@@ -7,6 +7,7 @@ import CheckboxField from "../form-fields/CheckboxField.js";
 import InputField from "../form-fields/InputField.js";
 import NumberField from "../form-fields/NumberField.js";
 import SelectField from "../form-fields/SelectField.js";
+import FieldPicker from "../pickers/FieldPicker.js";
 
 type SettingsListProps = {
     schema: JSONSchema7;
@@ -14,6 +15,7 @@ type SettingsListProps = {
     set: (data: Record<string, unknown>) => Promise<void>;
     rootOnly?: boolean;
     namespace: string;
+    themedSelects?: boolean;
 };
 
 const DISABLE_AUTO_FILL_PROPS = {
@@ -57,6 +59,43 @@ const buildFieldDescription = (
     return description;
 };
 
+function SchemaPicker({
+    name,
+    initialValue,
+    values,
+    required,
+    detail,
+    onChange,
+}: {
+    name: string;
+    initialValue: string;
+    values: string[];
+    required?: boolean;
+    detail?: string;
+    onChange: (value: string) => void;
+}) {
+    const [value, setValue] = useState(initialValue);
+    const options = values.map((entry) => ({ value: entry, label: entry }));
+    if (!required && !options.some((option) => option.value === "")) {
+        options.unshift({ value: "", label: "-" });
+    }
+
+    return (
+        <FieldPicker
+            revealDown
+            label={required ? `${name} *` : name}
+            detail={detail}
+            value={value}
+            options={options}
+            placeholder={required ? "-" : undefined}
+            onChange={(next) => {
+                setValue(next);
+                onChange(next);
+            }}
+        />
+    );
+}
+
 const propertyToField = (
     key: string,
     property: JSONSchema7,
@@ -65,6 +104,7 @@ const propertyToField = (
     depth: number,
     required?: boolean,
     description?: string,
+    themedSelects = false,
 ): JSX.Element | undefined => {
     let propertyType = property.type;
 
@@ -77,6 +117,20 @@ const propertyToField = (
     }
 
     const elemKey = `${depth}-${key}-${property.type}-${property.title}`;
+
+    if (themedSelects && property.enum && (propertyType === "string" || propertyType === "integer" || propertyType === "number")) {
+        return (
+            <SchemaPicker
+                key={elemKey}
+                name={key}
+                initialValue={String(value ?? "")}
+                values={property.enum.map(String)}
+                required={required}
+                detail={description}
+                onChange={(next) => void set({ [key]: next === "" ? null : propertyType === "string" ? next : Number.parseInt(next, 10) })}
+            />
+        );
+    }
 
     switch (propertyType) {
         case "boolean": {
@@ -227,6 +281,7 @@ const groupProperties = (
     required: string[] = [],
     rootOnly = false,
     parentPath = "",
+    themedSelects = false,
 ): JSX.Element[] => {
     const elements: JSX.Element[] = [];
     const nestedElements: JSX.Element[] = [];
@@ -255,6 +310,7 @@ const groupProperties = (
                             property.required,
                             false,
                             newPath,
+                            themedSelects,
                         )}
                     </div>,
                 );
@@ -278,13 +334,23 @@ const groupProperties = (
                                 oneOf.required,
                                 false,
                                 newPath,
+                                themedSelects,
                             )}
                         </div>,
                     );
                 }
             } else {
                 const description = buildFieldDescription(t, property, newPath);
-                const feature = propertyToField(key, property, data[key] ?? property.default, set, depth, required.includes(key), description);
+                const feature = propertyToField(
+                    key,
+                    property,
+                    data[key] ?? property.default,
+                    set,
+                    depth,
+                    required.includes(key),
+                    description,
+                    themedSelects,
+                );
 
                 if (feature) {
                     elements.push(
@@ -300,12 +366,15 @@ const groupProperties = (
     return nestedElements.length > 0 ? elements.concat(nestedElements) : elements;
 };
 
-export default function SettingsList({ schema, data, set, rootOnly, namespace }: SettingsListProps) {
+export const settingsFieldsClassName =
+    "[&_.list]:grid [&_.list]:grid-cols-1 [&_.list]:gap-2 [&_.list]:bg-transparent @2xl:[&_.list]:grid-cols-2 [&_.list>.list]:col-span-full [&_.list>.list]:rounded-field [&_.list>.list]:border [&_.list>.list]:border-base-content/10 [&_.list>.list]:p-2 [&_.list>h3]:col-span-full [&_.list>h3]:border-s-2 [&_.list>h3]:border-primary/60 [&_.list>h3]:px-2 [&_.list>h3]:py-1 [&_.list>h3]:text-sm [&_.list>h3]:font-semibold [&_.list>h3+div.list-row:last-child]:col-span-full [&_.list>div.list-row:first-child:has(+.list)]:col-span-full [&_.list>div.list-row]:block [&_.list>div.list-row]:min-w-0 [&_.list>div.list-row]:rounded-field [&_.list>div.list-row]:border [&_.list>div.list-row]:border-base-content/10 [&_.list>div.list-row]:bg-base-200/35 [&_.list>div.list-row]:p-3 [&_.list>.list-row]:after:hidden [&_.join]:min-w-0 [&_.input]:w-full [&_.input]:min-w-0 [&_.select]:w-full [&_fieldset>div:has(>.range)]:max-w-none [&_fieldset_.range]:w-full [&_fieldset]:min-w-0 [&_fieldset_.label]:whitespace-normal [&_fieldset_.label]:wrap-anywhere";
+
+export default function SettingsList({ schema, data, set, rootOnly, namespace, themedSelects }: SettingsListProps) {
     const { t } = useTranslation(["settingsSchemaDescriptions", "common"]);
 
     return (
         <div className="list bg-base-100">
-            {schema.properties && groupProperties(t, schema.properties, data, set, 0, schema.required, rootOnly, namespace)}
+            {schema.properties && groupProperties(t, schema.properties, data, set, 0, schema.required, rootOnly, namespace, themedSelects)}
         </div>
     );
 }

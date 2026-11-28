@@ -11,6 +11,7 @@ import ConfirmButton from "../ConfirmButton.js";
 import ClusterMultiPicker from "../pickers/ClusterMultiPicker.js";
 import DevicePicker from "../pickers/DevicePicker.js";
 import EndpointPicker from "../pickers/EndpointPicker.js";
+import FieldPicker from "../pickers/FieldPicker.js";
 
 interface BindRowProps {
     sourceIdx: number;
@@ -21,9 +22,10 @@ interface BindRowProps {
     onApply(args: [Action, BindingRule]): Promise<void>;
     showDivider: boolean;
     hideUnbind?: boolean;
+    responsive?: boolean;
 }
 
-const BindRow = memo(({ devices, groups, device, rule, onApply, showDivider, hideUnbind = false }: BindRowProps) => {
+const BindRow = memo(({ devices, groups, device, rule, onApply, showDivider, hideUnbind = false, responsive }: BindRowProps) => {
     const [stateRule, setStateRule] = useState(rule);
     const { t } = useTranslation(["common", "zigbee"]);
 
@@ -69,8 +71,15 @@ const BindRow = memo(({ devices, groups, device, rule, onApply, showDivider, hid
 
     return (
         <>
-            <div className="flex flex-row flex-wrap gap-2">
+            <div
+                className={
+                    responsive
+                        ? `grid items-end @min-[0px]/device-binding:items-start gap-x-3 gap-y-2 @min-[26rem]:grid-cols-2 [&>fieldset]:min-w-0 ${stateRule.target.type === "endpoint" ? "@min-[48rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] @min-[48rem]/device-binding:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,3fr)]!" : "@min-[26rem]:@max-[48rem]:[&>fieldset:last-child]:col-span-2 @min-[48rem]:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)] @min-[48rem]/device-binding:grid-cols-2!"}`
+                        : "flex flex-row flex-wrap gap-2"
+                }
+            >
                 <DevicePicker
+                    themedMenu={responsive}
                     label={t(($) => $.destination)}
                     disabled={!stateRule.isNew}
                     value={"ieee_address" in stateRule.target ? stateRule.target.ieee_address : stateRule.target.id}
@@ -80,32 +89,63 @@ const BindRow = memo(({ devices, groups, device, rule, onApply, showDivider, hid
                     required
                 />
                 {stateRule.target.type === "endpoint" ? (
-                    <EndpointPicker
-                        label={t(($) => $.destination_endpoint)}
-                        disabled={!stateRule.isNew}
-                        values={destinationEndpoints}
-                        value={stateRule.target.endpoint}
-                        onChange={onDestinationEndpointChange}
-                    />
-                ) : (
+                    responsive ? (
+                        <FieldPicker
+                            label={t(($) => $.destination_endpoint)}
+                            placeholder={t(($) => $.select_endpoint)}
+                            options={Array.from(destinationEndpoints, (endpoint) => ({ label: String(endpoint), value: String(endpoint) }))}
+                            value={String(stateRule.target.endpoint)}
+                            disabled={
+                                !stateRule.isNew ||
+                                destinationEndpoints.size === 0 ||
+                                (stateRule.target.endpoint !== "" && destinationEndpoints.size === 1)
+                            }
+                            onChange={onDestinationEndpointChange}
+                            revealDown
+                        />
+                    ) : (
+                        <EndpointPicker
+                            label={t(($) => $.destination_endpoint)}
+                            disabled={!stateRule.isNew}
+                            values={destinationEndpoints}
+                            value={stateRule.target.endpoint}
+                            onChange={onDestinationEndpointChange}
+                        />
+                    )
+                ) : !responsive ? (
                     <div className="w-32" />
-                )}
-                <div className="grow w-128">
+                ) : null}
+                <div className={responsive ? "min-w-0 @min-[26rem]/device-binding:@max-[48rem]/device-binding:col-span-full" : "grow w-128"}>
                     <ClusterMultiPicker
+                        themedMenu={responsive}
                         label={t(($) => $.clusters)}
                         clusters={possibleClusters}
                         value={stateRule.clusters}
                         onChange={onClustersChange}
                     />
                 </div>
-                <fieldset className="fieldset ml-auto">
-                    <legend className="fieldset-legend">{t(($) => $.actions)}</legend>
-                    <div className="join join-horizontal">
+                <fieldset
+                    className={
+                        responsive
+                            ? "fieldset min-w-0 @min-[0px]/device-binding:col-span-full @min-[0px]/device-binding:mt-1 @min-[0px]/device-binding:rounded-field @min-[0px]/device-binding:border @min-[0px]/device-binding:border-base-content/10 @min-[0px]/device-binding:bg-base-300/30 @min-[0px]/device-binding:px-3 @min-[0px]/device-binding:pb-3"
+                            : "fieldset ml-auto"
+                    }
+                >
+                    <legend className="fieldset-legend @min-[0px]/device-binding:px-1 @min-[0px]/device-binding:text-base-content/75">
+                        {t(($) => $.actions)}
+                    </legend>
+                    <div
+                        className={
+                            responsive
+                                ? "flex flex-wrap gap-2 [&>.btn]:h-auto [&>.btn]:min-h-10 [&>.btn]:flex-1 [&>.btn]:whitespace-normal [&>.btn]:py-2 @min-[26rem]/device-binding:justify-end @min-[26rem]/device-binding:[&>.btn]:flex-none"
+                                : "join join-horizontal"
+                        }
+                    >
                         <Button<[Action, BindingRule]>
                             item={["Bind", stateRule]}
                             disabled={!isValidRule}
                             title={t(($) => $.bind)}
-                            className="btn btn-primary btn-outline join-item"
+                            className={`btn btn-primary btn-outline ${responsive ? "" : "join-item"}`}
                             onClick={onApply}
                         >
                             <FontAwesomeIcon icon={faLink} />
@@ -116,7 +156,7 @@ const BindRow = memo(({ devices, groups, device, rule, onApply, showDivider, hid
                                 item={["Unbind", stateRule]}
                                 disabled={!isValidRule}
                                 title={t(($) => $.unbind)}
-                                className="btn btn-error btn-outline join-item"
+                                className={`btn btn-error btn-outline${responsive ? "" : " join-item"}`}
                                 onClick={onApply}
                                 modalDescription={t(($) => $.dialog_confirmation_prompt, { ns: "common" })}
                                 modalCancelLabel={t(($) => $.cancel, { ns: "common" })}

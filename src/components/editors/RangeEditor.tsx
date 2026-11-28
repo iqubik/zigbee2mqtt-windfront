@@ -44,15 +44,23 @@ const RangeEditor = memo((props: RangeProps) => {
     );
 
     return (
-        <div className="flex flex-row flex-wrap gap-3 items-center">
-            {!minimal && steps ? <EnumEditor values={steps} onChange={onChange} value={currentValue} /> : null}
+        <div
+            className={`flex flex-row flex-wrap items-center gap-3 @min-[0px]/device-exposes:grid @min-[0px]/device-exposes:grid-cols-1${
+                showRange && !minimal ? " @min-[19rem]/feature-controls:grid-cols-[minmax(0,8fr)_minmax(5rem,2fr)]" : ""
+            }`}
+        >
+            {!minimal && steps ? (
+                <div className="contents @min-[19rem]/feature-controls:block @min-[19rem]/feature-controls:col-span-full">
+                    <EnumEditor values={steps} onChange={onChange} value={currentValue} />
+                </div>
+            ) : null}
             {showRange ? (
-                <div className="w-full max-w-xs">
+                <div className="w-full max-w-xs @min-[0px]/scene-editor:max-w-none @min-[0px]/device-exposes:min-w-0 @min-[0px]/device-exposes:max-w-none">
                     <input
                         min={min}
                         max={max}
                         type="range"
-                        className="range range-xs range-primary validator"
+                        className="range range-xs range-primary validator @min-[0px]/device-exposes:w-full"
                         value={currentValue}
                         onChange={onInputChange}
                         onTouchEnd={onSubmit}
@@ -68,10 +76,10 @@ const RangeEditor = memo((props: RangeProps) => {
                 </div>
             ) : null}
             {(!minimal || !showRange) && (
-                <label className="input">
+                <label className="input @min-[0px]/device-exposes:min-w-0 @min-[0px]/device-exposes:w-full @min-[0px]/device-exposes:max-w-full">
                     <input
                         type="number"
-                        className="grow validator"
+                        className="min-w-0 grow validator"
                         value={currentValue}
                         onChange={onInputChange}
                         onBlur={onSubmit}
